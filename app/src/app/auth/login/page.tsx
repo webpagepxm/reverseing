@@ -39,7 +39,7 @@ export default function LoginPage() {
       <section className="mj-auth-card" aria-labelledby="mj-login-title">
         <p className="mj-auth-overline">MAMBO JAMBO · DESARROLLO</p>
         <h1 id="mj-login-title">Iniciar sesión</h1>
-        <p>Acceso para cuentas autorizadas. El registro público permanece desactivado.</p>
+        <p>Acceso para cuentas autorizadas. Esta pantalla no ofrece registro público.</p>
         {!configured && <p role="status" className="mj-auth-notice">Conexión pendiente: configurar las variables públicas de Supabase en el servidor de desarrollo.</p>}
         <form onSubmit={login} className="mj-auth-form">
           <label htmlFor="mj-email">Correo electrónico</label>
