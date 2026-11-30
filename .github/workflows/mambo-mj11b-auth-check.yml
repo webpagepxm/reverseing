@@ -35,6 +35,23 @@ jobs:
       - name: Test live Auth smoke guardrails with synthetic responses
         working-directory: app
         run: node --test scripts/auth-live-smoke.test.mjs
+      - name: Real Supabase Auth login (requires GitHub Actions test secrets)
+        working-directory: app
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://vliwodrxkqurwpdwccuc.supabase.co
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.MJ_SUPABASE_PUBLISHABLE_KEY }}
+          MJ_AUTH_TEST_EMAIL: ${{ secrets.MJ_AUTH_TEST_EMAIL }}
+          MJ_AUTH_TEST_PASSWORD: ${{ secrets.MJ_AUTH_TEST_PASSWORD }}
+        shell: bash
+        run: |
+          if [[ -z "$NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY" && -z "$MJ_AUTH_TEST_EMAIL" && -z "$MJ_AUTH_TEST_PASSWORD" ]]; then
+            echo "SKIPPED: configure the three test-only GitHub Actions secrets to enable the live auth check."
+          elif [[ -z "$NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY" || -z "$MJ_AUTH_TEST_EMAIL" || -z "$MJ_AUTH_TEST_PASSWORD" ]]; then
+            echo "FAILED: incomplete test secrets. Configure all three; never print their values."
+            exit 1
+          else
+            node scripts/auth-live-smoke.mjs
+          fi
       - name: Typecheck
         working-directory: app
         run: npm run typecheck
