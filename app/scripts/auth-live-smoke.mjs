@@ -71,14 +71,14 @@ export async function checkLiveAuth({
   } finally {
     if (token) {
       try {
-        await fetcher(`${origin}/auth/v1/logout`, {
+        const logout = await fetcher(`${origin}/auth/v1/logout`, {
           method: "POST",
           headers: { apikey: publishableKey, authorization: `Bearer ${token}` },
           signal: AbortSignal.timeout(10000),
         });
+        if (!logout.ok) return { ok: false, stage: "logout", code: "logout_failed" };
       } catch {
-        // An Auth API sign-out error cannot be hidden by returning success.
-        // The caller is advised to revoke sessions in Supabase before the pilot.
+        return { ok: false, stage: "logout", code: "logout_unreachable" };
       }
     }
   }
