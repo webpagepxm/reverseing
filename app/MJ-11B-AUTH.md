@@ -26,3 +26,12 @@ En Supabase Dashboard → Authentication → Sign In / Providers, desactivar **A
 `node scripts/auth-preflight.mjs` consulta **solo GET /auth/v1/settings** con la clave publicable y falla si `disable_signup` no es `true` o `external.anonymous_users` no es `false`, si faltan variables o si se usa otro proyecto. No crea ni modifica usuarios y no imprime claves. Sus 8 pruebas `node --test scripts/auth-preflight.test.mjs` usan respuestas sintéticas sin acceso a Supabase.
 
 Todavía NO se han comprobado las opciones reales de registro ni las redirecciones, porque la integración actual de Supabase no permite cambiar o leer la configuración del servicio Auth y no existe servidor de desarrollo desplegado. No enviar invitaciones ni abrir la app real hasta superar esta verificación y las pruebas de MJ-12.
+
+
+## MJ-11B - prueba de inicio de sesión REAL, pendiente de credenciales de prueba
+Preparada en `scripts/auth-live-smoke.mjs` y probada con respuestas ficticias mediante `scripts/auth-live-smoke.test.mjs`.
+Para ejecutar contra Supabase Auth se necesita, en un **equipo de desarrollo con internet**, configurar `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` y disponer de una cuenta *preexistente* creada mediante el flujo autorizado de Supabase Auth. Las credenciales de prueba deben ir exclusivamente en `MJ_AUTH_TEST_EMAIL` y `MJ_AUTH_TEST_PASSWORD` en el entorno local protegido, nunca en Git, CI de forks o mensajes de chat.
+
+Tras comprobar que signup y acceso anónimo están desactivados, el script hace login con email/contraseña, consulta `/auth/v1/user`, comprueba que no se puedan leer registros de `businesses` ni `branches`, y ejecuta logout. Los mensajes omiten claves, tokens, contraseña, correos y cuerpos de respuesta. No crea usuarios y no concede membresías. Ejecutar con `node scripts/auth-live-smoke.mjs` desde `app/`. Un resultado sintético no equivale a una prueba real: hasta que se ejecute con la cuenta de prueba, la verificación remota permanece PENDIENTE.
+
+**Nunca** se deben crear cuentas por inserción directa en `auth.users`, ni habilitar signup público para facilitar una prueba. Si no existe una identidad de pruebas autorizada, registrar el bloqueo y gestionar el alta mediante Supabase Auth Admin con autorización adecuada.

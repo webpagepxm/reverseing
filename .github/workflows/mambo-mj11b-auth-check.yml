@@ -32,6 +32,9 @@ jobs:
       - name: Validate Auth preflight with synthetic responses (no real users)
         working-directory: app
         run: node --test scripts/auth-preflight.test.mjs
+      - name: Test live Auth smoke guardrails with synthetic responses
+        working-directory: app
+        run: node --test scripts/auth-live-smoke.test.mjs
       - name: Typecheck
         working-directory: app
         run: npm run typecheck
