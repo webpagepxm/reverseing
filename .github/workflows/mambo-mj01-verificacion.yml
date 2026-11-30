@@ -1,0 +1,61 @@
+name: MJ-01 - Verificar MAMBO JAMBO (sin despliegue)
+
+on:
+  push:
+    branches:
+      - codex/mambo-mj01-verificacion
+    paths:
+      - .github/workflows/mambo-mj01-verificacion.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mambo-mj01-verificacion
+  cancel-in-progress: false
+
+jobs:
+  verificar:
+    name: Dependencias, tipos, compilacion y Playwright
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - name: Obtener version de referencia
+        uses: actions/checkout@v4
+
+      - name: Preparar Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Instalar dependencias bloqueadas
+        run: npm ci
+
+      - name: Verificar TypeScript
+        run: npm run typecheck
+
+      - name: Compilar exportacion estatica
+        run: npm run build
+
+      - name: Instalar Chromium para Playwright
+        run: npx playwright install --with-deps chromium
+
+      - name: Ejecutar pruebas Playwright
+        run: npm test
+
+      - name: Conservar evidencia de pruebas
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mambo-mj01-resultados
+          path: |
+            app/test-results/
+            app/playwright-report/
+          if-no-files-found: ignore
+          retention-days: 7
