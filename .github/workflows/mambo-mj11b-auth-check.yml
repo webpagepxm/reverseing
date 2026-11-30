@@ -29,6 +29,9 @@ jobs:
       - name: Install from pinned lockfile
         working-directory: app
         run: npm ci
+      - name: Validate Auth preflight with synthetic responses (no real users)
+        working-directory: app
+        run: node --test scripts/auth-preflight.test.mjs
       - name: Typecheck
         working-directory: app
         run: npm run typecheck
