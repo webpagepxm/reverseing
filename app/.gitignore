@@ -5,3 +5,7 @@ test-results/
 *.tsbuildinfo
 next-env.d.ts
 out/
+
+# Never commit environment credentials
+.env*
+!.env.example

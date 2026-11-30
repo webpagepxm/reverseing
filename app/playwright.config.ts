@@ -15,7 +15,7 @@ export default defineConfig({
     timezoneId: "America/Mexico_City",
   },
   webServer: {
-    command: "node tests/serve.mjs",
+    command: `npm run start -- --hostname 127.0.0.1 --port ${port}`,
     url: `http://127.0.0.1:${port}/reverseing/`,
     timeout: 45_000,
   },

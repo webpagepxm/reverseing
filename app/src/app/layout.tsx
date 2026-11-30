@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "@fontsource-variable/manrope";
 import "./globals.css";
+import "./auth.css";
 
 export const metadata: Metadata = {
   title: "Mambo Jambo V3 · Estudio Mambo",
