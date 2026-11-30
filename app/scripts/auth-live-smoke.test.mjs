@@ -70,3 +70,16 @@ test("identity mismatch is rejected", async () => {
   assert.equal(result.code, "identity_mismatch");
   assert.equal(signedOut, true);
 });
+
+test("logout failure is a failed smoke test, not a success", async () => {
+  const fetcher = async (target) => {
+    const path = new URL(target).pathname;
+    if (path === "/auth/v1/token") return json({ access_token: "test-token" });
+    if (path === "/auth/v1/user") return json({ id: "test-id", email });
+    if (path.startsWith("/rest/v1/")) return json([], 200);
+    if (path === "/auth/v1/logout") return json({ message: "error" }, 503);
+    throw Error("unexpected call");
+  };
+  const result = await checkLiveAuth({ ...opts, fetcher });
+  assert.deepEqual(result, { ok: false, stage: "logout", code: "logout_failed" });
+});
