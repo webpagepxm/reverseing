@@ -35,3 +35,9 @@ jobs:
           node --test tests/module-permissions.test.mjs
           node --test scripts/auth-preflight.test.mjs
           node --test scripts/auth-live-smoke.test.mjs
+      - name: Install Chromium
+        working-directory: app
+        run: npx playwright install --with-deps chromium
+      - name: Browser smoke (no authenticated test account)
+        working-directory: app
+        run: npx playwright test tests/mj13b-live.spec.ts
