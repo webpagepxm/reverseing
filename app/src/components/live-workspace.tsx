@@ -43,9 +43,13 @@ export function LiveWorkspace({ businesses, branches }: { businesses: Business[]
         const responses = await Promise.all((["clientes", "agenda"] as const).map((mod) =>
           fetch("/reverseing/api/persist/" + mod + "/?" + scopes.toString(), { credentials: "same-origin", cache: "no-store" })
         ));
-        if (!responses.every((r) => r.ok)) throw new Error("No se pudieron consultar los registros. Revisa tus permisos o tu sesión.");
-        const [c, a] = await Promise.all(responses.map((r) => r.json()));
-        if (alive) { setCustomers(c.items); setAppointments(a.items); }
+        const [c, a] = await Promise.all(responses.map((r) => r.ok ? r.json() : Promise.resolve({ items: [] })));
+        if (!responses.some((r) => r.ok)) throw new Error("No se pudieron consultar registros. Revisa los permisos y tu sesión.");
+        if (alive) {
+          setCustomers(Array.isArray(c.items) ? c.items : []);
+          setAppointments(Array.isArray(a.items) ? a.items : []);
+          if (responses.some((r) => !r.ok)) setFeedback("Algunos módulos están restringidos para esta cuenta.");
+        }
       } catch (err) {
         if (alive) { setCustomers([]); setAppointments([]); setFeedback((err as Error).message); }
       } finally { if (alive) setBusy(false); }
@@ -57,14 +61,14 @@ export function LiveWorkspace({ businesses, branches }: { businesses: Business[]
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!businessId || !branchId) return;
-    const base = { ...form, businessId, branchId };
-    const data = module === "agenda"
-      ? { ...base, start_at: new Date(String(form.start_at)).toISOString(),
-          end_at: new Date(String(form.end_at)).toISOString() }
-      : base;
-    const payload = editingId ? { ...data, id: editingId } : data;
     setBusy(true); setFeedback("");
     try {
+      const base = { ...form, businessId, branchId };
+      const data = module === "agenda"
+        ? { ...base, start_at: new Date(String(form.start_at)).toISOString(),
+            end_at: new Date(String(form.end_at)).toISOString() }
+        : base;
+      const payload = editingId ? { ...data, id: editingId } : data;
       const response = await fetch("/reverseing/api/persist/" + module + "/", {
         method: editingId ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json" },
