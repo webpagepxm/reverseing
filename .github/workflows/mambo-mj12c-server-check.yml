@@ -1,0 +1,36 @@
+name: MJ-12C - Server authorization checks (no deploy)
+on:
+  push:
+    branches:
+      - codex/mambo-mj12c-server-access
+    paths:
+      - app/**
+      - .github/workflows/mambo-mj12c-server-check.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - name: Install
+        working-directory: app
+        run: npm ci
+      - name: Verify TypeScript
+        working-directory: app
+        run: npm run typecheck
+      - name: Build server app
+        working-directory: app
+        run: npm run build
+      - name: Test Auth safety helpers
+        working-directory: app
+        run: |
+          node --test scripts/auth-preflight.test.mjs
+          node --test scripts/auth-live-smoke.test.mjs
