@@ -14,7 +14,7 @@ Branch: `codex/mambo-mj12c-server-access`. The public static demo remains unchan
 
 ## Remaining acceptance gates
 
-- CI `npm ci`, `npm run typecheck`, `npm run build`, `npm test` on this branch.
+- **CI verificado** en run #1 (GitHub Actions, 2026-12-03): `npm ci`, `npm run typecheck`, `npm run build` y pruebas sintéticas de Auth completadas. `npm test` (Playwright) no se ejecutó en este workflow; permanece pendiente.
 - Test the endpoint using a running Next.js server and authenticated browser cookie with two legitimate test users; test no session, invalid input, revoked membership, wrong tenant and cross-branch attempts.
 - Confirm `public` is exposed in Data API settings and authenticated RPC works under PostgREST; never expose `mj_internal` schema.
 - Confirm full grant/RLS audit, password-leak protection and Auth security configuration before pilot.
