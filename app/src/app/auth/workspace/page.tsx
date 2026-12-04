@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { createServerSupabaseClient } from "../../../lib/supabase/server";
 import { isSupabaseConfigured } from "../../../lib/supabase/config";
-import { LiveWorkspace } from "../../../components/live-workspace";
+import { LiveShell } from "../../../components/live-shell";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -23,17 +23,12 @@ export default async function LiveWorkspacePage() {
   }
   const businesses = businessesResult.data ?? [];
   const branches = branchesResult.data ?? [];
-  return (
-    <main className="mj-auth-shell" style={{ display: "block", padding: "2rem 1rem" }}>
-      <section className="mj-auth-card" style={{ width: "min(100%, 1000px)", maxWidth: "1000px", margin: "auto" }}>
-        <p className="mj-auth-overline">MAMBO JAMBO · DESARROLLO MJ-13B</p>
-        <h1>Agenda y Clientes — datos reales</h1>
-        <p>Área independiente de la demostración. Los cambios autorizados se guardan en Supabase y no modifican la demo.</p>
-        {businesses.length && branches.length
-          ? <LiveWorkspace businesses={businesses} branches={branches} />
-          : <p role="status" className="mj-auth-notice">La cuenta todavía no tiene un negocio y una sucursal activos asignados. No hay acceso operativo.</p>}
-        <p><a href="/reverseing/auth/session/">Volver a mi sesión</a></p>
-      </section>
-    </main>
-  );
+  if (!businesses.length || !branches.length) {
+    return <main className="mj-auth-shell"><section className="mj-auth-card">
+      <h1>Sin espacio asignado</h1>
+      <p>Tu cuenta todavía no tiene un negocio y una sucursal activos.</p>
+      <a href="/reverseing/auth/session/">Volver a mi sesión</a>
+    </section></main>;
+  }
+  return <LiveShell businesses={businesses} branches={branches} />;
 }
