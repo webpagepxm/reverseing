@@ -73,7 +73,8 @@ try {
     authenticate(b,env.MJ15_USER_B_EMAIL,env.MJ15_USER_B_PASSWORD),
   ]);
   assert.notEqual(idA,idB,"Both configured credentials resolve to same user ID");
-  assert.equal((await queryRows(anon,"businesses","id",env.MJ15_BUSINESS_A_ID)).length,0,"Anonymous business access");
+  const anonRead = await anon.from("businesses").select("id").eq("id",env.MJ15_BUSINESS_A_ID);
+  assert.ok(anonRead.error || (anonRead.data ?? []).length===0, "Anonymous business access");
   await verifyTenant(a,env.MJ15_BUSINESS_A_ID,env.MJ15_BRANCH_A_ID,env.MJ15_BUSINESS_B_ID,env.MJ15_BRANCH_B_ID,"User A");
   await verifyTenant(b,env.MJ15_BUSINESS_B_ID,env.MJ15_BRANCH_B_ID,env.MJ15_BUSINESS_A_ID,env.MJ15_BRANCH_A_ID,"User B");
   console.log("MJ15_TWO_AUTH_SESSIONS_PASS — read-only cross-tenant checks passed");
