@@ -20,6 +20,7 @@ export default async function SessionPage() {
         <p>Identidad verificada para: <strong>{user.email}</strong>.</p>
         <p className="mj-auth-notice">El acceso operativo depende de una membresía activa y permisos por sucursal. La demostración sigue separada.</p>
         <p><a href="/reverseing/auth/workspace/">Abrir Agenda y Clientes con datos de Supabase</a></p>
+        <p><a href="/reverseing/auth/onboarding/">Administrar o aceptar invitaciones</a></p>
         <form method="post" action="/reverseing/auth/logout/"><button type="submit">Cerrar sesión</button></form>
       </section>
     </main>
