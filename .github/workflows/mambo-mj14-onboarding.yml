@@ -1,0 +1,43 @@
+name: MJ-14 - Secure onboarding checks (no deploy)
+on:
+  push:
+    branches:
+      - codex/mambo-mj14-secure-onboarding
+    paths:
+      - app/**
+      - .github/workflows/mambo-mj14-onboarding.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - name: Install
+        working-directory: app
+        run: npm ci
+      - name: Typecheck
+        working-directory: app
+        run: npm run typecheck
+      - name: Build
+        working-directory: app
+        run: npm run build
+      - name: Authorization unit tests
+        working-directory: app
+        run: |
+          node --test tests/module-permissions.test.mjs
+          node --test scripts/auth-preflight.test.mjs
+          node --test scripts/auth-live-smoke.test.mjs
+      - name: Chromium browser setup
+        working-directory: app
+        run: npx playwright install --with-deps chromium
+      - name: Browser security checks
+        working-directory: app
+        run: npx playwright test tests/mj14-onboarding.spec.ts tests/mj13b-live.spec.ts
