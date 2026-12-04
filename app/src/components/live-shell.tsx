@@ -39,7 +39,7 @@ export function LiveShell({ businesses, branches }: { businesses: Business[]; br
         <p className="mj17-sidebar-hint">Conectado a tu negocio. Los demás módulos seguirán en la demostración hasta que estén listos.</p>
         <a className="mj17-demo-link" href="/reverseing/b/estudio-mambo/s/roma-norte/inicio/">Ver demo original</a>
       </aside>
-      <main className="content" id="contenido"><LiveWorkspace businesses={businesses} branches={branches} module={module} setModule={change}/></main>
+      <main className="content" id="contenido"><LiveWorkspace businesses={businesses} branches={branches} module={module}/></main>
     </div>
   );
 }
