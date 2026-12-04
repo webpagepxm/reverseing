@@ -1,0 +1,68 @@
+name: MJ-15 - Two-session isolation gate (no deploy)
+on:
+  push:
+    branches:
+      - codex/mambo-mj15-two-tenant-e2e
+    paths:
+      - app/**
+      - .github/workflows/mambo-mj15-two-session.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  static_safety:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - name: Install dependencies
+        working-directory: app
+        run: npm ci
+      - name: Check dual Auth test script
+        working-directory: app
+        run: node --check scripts/mj15-two-auth-e2e.mjs
+      - name: Typecheck
+        working-directory: app
+        run: npm run typecheck
+      - name: Build
+        working-directory: app
+        run: npm run build
+      - name: Permission unit tests
+        working-directory: app
+        run: node --test tests/module-permissions.test.mjs
+  two_real_sessions:
+    # Requires two verified, isolated Auth identities and two permanent QA businesses
+    # plus scoped secrets. Never skips silently on manual workflow_dispatch.
+    if: github.event_name == 'workflow_dispatch'
+    needs: static_safety
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      MJ15_SUPABASE_URL: ${{ secrets.MJ15_SUPABASE_URL }}
+      MJ15_PUBLISHABLE_KEY: ${{ secrets.MJ15_PUBLISHABLE_KEY }}
+      MJ15_USER_A_EMAIL: ${{ secrets.MJ15_USER_A_EMAIL }}
+      MJ15_USER_A_PASSWORD: ${{ secrets.MJ15_USER_A_PASSWORD }}
+      MJ15_USER_B_EMAIL: ${{ secrets.MJ15_USER_B_EMAIL }}
+      MJ15_USER_B_PASSWORD: ${{ secrets.MJ15_USER_B_PASSWORD }}
+      MJ15_BUSINESS_A_ID: ${{ secrets.MJ15_BUSINESS_A_ID }}
+      MJ15_BRANCH_A_ID: ${{ secrets.MJ15_BRANCH_A_ID }}
+      MJ15_BUSINESS_B_ID: ${{ secrets.MJ15_BUSINESS_B_ID }}
+      MJ15_BRANCH_B_ID: ${{ secrets.MJ15_BRANCH_B_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - name: Install dependencies
+        working-directory: app
+        run: npm ci
+      - name: Run actual 2-user and 2-business Supabase Auth check
+        working-directory: app
+        run: node scripts/mj15-two-auth-e2e.mjs
