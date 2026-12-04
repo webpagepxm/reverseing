@@ -1,0 +1,38 @@
+name: MJ-16 - Preview deployment readiness (no deployment)
+on:
+  push:
+    branches:
+      - codex/mambo-mj16-preview-deployment
+    paths:
+      - app/**
+      - .github/workflows/mambo-mj16-preview-readiness.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - name: Install
+        working-directory: app
+        run: npm ci
+      - name: TypeScript
+        working-directory: app
+        run: npm run typecheck
+      - name: Production build (no deployment)
+        working-directory: app
+        run: npm run build
+      - name: Authorization regressions
+        working-directory: app
+        run: |
+          node --test tests/module-permissions.test.mjs
+          node --test scripts/auth-preflight.test.mjs
+          node --test scripts/auth-live-smoke.test.mjs
+          node --check scripts/mj15-two-auth-e2e.mjs
