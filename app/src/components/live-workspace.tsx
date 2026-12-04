@@ -11,7 +11,7 @@ type Module = "clientes" | "agenda";
 const emptyCustomer = { full_name: "", phone: "", email: "", notes: "", archived: false };
 const emptyAppointment = { customer_id: "", professional_name: "", service_name: "", start_at: "", end_at: "", notes: "", status: "booked" };
 
-export function LiveWorkspace({ businesses, branches, module, setModule }: { businesses: Business[]; branches: Branch[]; module: Module; setModule: (next: Module) => void }) {
+export function LiveWorkspace({ businesses, branches, module }: { businesses: Business[]; branches: Branch[]; module: Module }) {
   const [businessId, setBusinessId] = useState(businesses[0]?.id ?? "");
   const availableBranches = branches.filter((b) => b.business_id === businessId);
   const [branchId, setBranchId] = useState(availableBranches[0]?.id ?? "");
@@ -63,6 +63,13 @@ export function LiveWorkspace({ businesses, branches, module, setModule }: { bus
     if (!businessId || !branchId) return;
     setBusy(true); setFeedback("");
     try {
+      if (module === "agenda") {
+        const start = Date.parse(String(form.start_at));
+        const end = Date.parse(String(form.end_at));
+        if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start || end - start > 12 * 60 * 60 * 1000) {
+          throw new Error("La cita debe terminar después de iniciar y no puede durar más de 12 horas.");
+        }
+      }
       const base = { ...form, businessId, branchId };
       const data = module === "agenda"
         ? { ...base, start_at: new Date(String(form.start_at)).toISOString(),
@@ -113,6 +120,7 @@ export function LiveWorkspace({ businesses, branches, module, setModule }: { bus
 
   const items = module === "clientes" ? customers : appointments;
   const [search, setSearch] = useState("");
+  useEffect(() => { resetForm(module); setSearch(""); }, [module, resetForm]);
   const filteredItems = items.filter((item) => module === "clientes" ? (item as Customer).full_name.toLowerCase().includes(search.toLowerCase()) || (item as Customer).phone.includes(search) : (item as Appointment).service_name.toLowerCase().includes(search.toLowerCase()));
   return (
     <div className="mj17-area">
