@@ -11,12 +11,12 @@ type Module = "clientes" | "agenda";
 const emptyCustomer = { full_name: "", phone: "", email: "", notes: "", archived: false };
 const emptyAppointment = { customer_id: "", professional_name: "", service_name: "", start_at: "", end_at: "", notes: "", status: "booked" };
 
-export function LiveWorkspace({ businesses, branches }: { businesses: Business[]; branches: Branch[] }) {
+export function LiveWorkspace({ businesses, branches, module, setModule }: { businesses: Business[]; branches: Branch[]; module: Module; setModule: (next: Module) => void }) {
   const [businessId, setBusinessId] = useState(businesses[0]?.id ?? "");
   const availableBranches = branches.filter((b) => b.business_id === businessId);
   const [branchId, setBranchId] = useState(availableBranches[0]?.id ?? "");
   const currentBranch = availableBranches.find((b) => b.id === branchId);
-  const [module, setModule] = useState<Module>("clientes");
+
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [form, setForm] = useState<Record<string, string | boolean>>({ ...emptyCustomer });
@@ -112,66 +112,87 @@ export function LiveWorkspace({ businesses, branches }: { businesses: Business[]
     </label>;
 
   const items = module === "clientes" ? customers : appointments;
+  const [search, setSearch] = useState("");
+  const filteredItems = items.filter((item) => module === "clientes" ? (item as Customer).full_name.toLowerCase().includes(search.toLowerCase()) || (item as Customer).phone.includes(search) : (item as Appointment).service_name.toLowerCase().includes(search.toLowerCase()));
   return (
-    <div style={{ display: "grid", gap: 16 }}>
-      <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-        <label>Negocio <select value={businessId} onChange={(e) => {
-          const next = e.target.value; setBusinessId(next);
-          setBranchId(branches.find((b) => b.business_id === next)?.id ?? "");
-          resetForm(module);
-        }}>{businesses.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label>
-        <label>Sucursal <select value={branchId} onChange={(e) => { setBranchId(e.target.value); resetForm(module); }}>
-          {availableBranches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-        </select></label>
+    <div className="mj17-area">
+      <div className="mj17-scope surface">
+        <label>Negocio
+          <select value={businessId} onChange={(e) => {
+            const next = e.target.value; setBusinessId(next);
+            setBranchId(branches.find((b) => b.business_id === next)?.id ?? "");
+            resetForm(module); setSearch("");
+          }}>{businesses.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select>
+        </label>
+        <label>Sucursal
+          <select value={branchId} onChange={(e) => { setBranchId(e.target.value); resetForm(module); setSearch(""); }}>
+            {availableBranches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+          </select>
+        </label>
+        <span className="mj17-scope-note">Datos reales · {currentBranch?.time_zone ?? "sin zona horaria"} · Fechas del navegador</span>
       </div>
-      <p className="mj-auth-notice">Datos reales · {currentBranch?.name ?? "sin sucursal"} · Zona: {currentBranch?.time_zone ?? "desconocida"}. Las fechas se introducen en la zona horaria de este navegador.</p>
-      <nav aria-label="Módulos reales" style={{ display: "flex", gap: 8 }}>
-        {(["clientes", "agenda"] as const).map((mod) => <button key={mod} type="button"
-          aria-pressed={module === mod} onClick={() => { setModule(mod); resetForm(mod); }}>
-          {mod === "clientes" ? "Clientes" : "Agenda"}
-        </button>)}
-      </nav>
-      <h2>{module === "clientes" ? "Clientes" : "Citas"}</h2>
-      {busy && <p role="status">Procesando…</p>}
-      {feedback && <p role="status">{feedback}</p>}
-      <ul>{items.map((item) => <li key={item.id} style={{ marginBlock: 8 }}>
-        {module === "clientes"
-          ? (item as Customer).full_name + " · " + (item as Customer).phone
-          : (item as Appointment).service_name + " · " + new Date((item as Appointment).start_at).toLocaleString("es-MX")}
-        {" "}<button type="button" disabled={busy} onClick={() => edit(item)}>Editar</button>
-      </li>)}</ul>
-      {!busy && items.length === 0 && <p>No hay registros visibles en esta sucursal.</p>}
-      <form onSubmit={(e) => void submit(e)} style={{ display: "grid", gap: 8, maxWidth: 500 }}>
-        <h3>{editingId ? "Editar" : "Crear"} {module === "clientes" ? "cliente" : "cita"}</h3>
-        {module === "clientes" ? <>
-          {input("full_name","Nombre completo")}
-          {input("phone","Teléfono")}
-          {input("email","Correo (opcional)",false,"email")}
-          <label>Notas <textarea value={field("notes")} maxLength={2000}
-            onChange={(e) => setForm((v) => ({ ...v, notes: e.target.value }))}/></label>
-          <label><input type="checkbox" checked={Boolean(form.archived)}
-            onChange={(e) => setForm((v) => ({ ...v, archived: e.target.checked }))}/> Archivado</label>
-        </> : <>
-          <label>Cliente <select required value={field("customer_id")} onChange={(e) => setForm((v) => ({ ...v, customer_id: e.target.value }))}>
-            <option value="">Selecciona cliente</option>
-            {customers.filter((c) => !c.archived).map((c) => <option value={c.id} key={c.id}>{c.full_name}</option>)}
-          </select></label>
-          {input("professional_name","Profesional")}
-          {input("service_name","Servicio")}
-          {input("start_at","Inicio (hora del navegador)",true,"datetime-local")}
-          {input("end_at","Fin (hora del navegador)",true,"datetime-local")}
-          <label>Estado <select value={field("status")} onChange={(e) => setForm((v) => ({ ...v, status: e.target.value }))}>
-            {[["booked","Reservada"],["completed","Completada"],["cancelled","Cancelada"],["no_show","Inasistencia"]].map(([v, label]) =>
-              <option key={v} value={v}>{label}</option>)}
-          </select></label>
-          <label>Notas <textarea value={field("notes")} maxLength={2000}
-            onChange={(e) => setForm((v) => ({ ...v, notes: e.target.value }))}/></label>
-        </>}
-        <div style={{ display: "flex", gap: 8 }}>
-          <button type="submit" disabled={busy || !branchId}>Guardar</button>
-          {editingId && <button type="button" onClick={() => resetForm(module)}>Cancelar edición</button>}
-        </div>
-      </form>
+      <div className="page-heading">
+        <div><p className="mj17-eyebrow">MAMBO JAMBO / {module === "clientes" ? "Directorio" : "Operación"}</p>
+          <h1>{module === "clientes" ? "Clientes" : "Agenda"}</h1></div>
+        <span className="count"><span/>{items.length} {module === "clientes" ? "clientes" : "citas"}</span>
+      </div>
+      {busy && <p role="status" className="mj17-alert">Procesando…</p>}
+      {feedback && <p role="status" className="mj17-alert">{feedback}</p>}
+      <div className="mj17-grid">
+        <section className="surface mj17-records" aria-label={module === "clientes" ? "Listado de clientes" : "Citas registradas"}>
+          <header className="mj17-record-head">
+            <div><h2>{module === "clientes" ? "Directorio de clientes" : "Citas registradas"}</h2>
+              <p>Información de la sucursal seleccionada</p></div>
+            <input type="search" aria-label="Buscar registros" placeholder={module === "clientes" ? "Buscar nombre o teléfono…" : "Buscar servicio…"} value={search} onChange={(e) => setSearch(e.target.value)}/>
+          </header>
+          <div className="mj17-table-scroll">
+            <table className="mj17-table"><thead><tr>{module === "clientes"
+              ? <><th>Cliente</th><th>Teléfono</th><th>Estado</th></>
+              : <><th>Fecha y hora</th><th>Servicio</th><th>Profesional</th></>}
+              <th>Acción</th></tr></thead><tbody>
+            {filteredItems.map((item) => module === "clientes" ? (() => {
+              const c = item as Customer;
+              return <tr key={c.id}><td><strong>{c.full_name}</strong><small>{c.email || "Sin correo"}</small></td><td>{c.phone}</td><td><span className="status-chip">{c.archived ? "Archivado" : "Activo"}</span></td><td><button className="button" type="button" disabled={busy} onClick={() => edit(c)}>Editar</button></td></tr>;
+            })() : (() => {
+              const a = item as Appointment;
+              return <tr key={a.id}><td><strong>{new Date(a.start_at).toLocaleDateString("es-MX")}</strong><small>{new Date(a.start_at).toLocaleTimeString("es-MX", {hour: "2-digit", minute: "2-digit"})}</small></td><td>{a.service_name}<small>{customers.find((c) => c.id === a.customer_id)?.full_name ?? "Cliente no disponible"}</small></td><td>{a.professional_name}</td><td><button className="button" type="button" disabled={busy} onClick={() => edit(a)}>Editar</button></td></tr>;
+            })())}
+            </tbody></table>
+          </div>
+          {!busy && filteredItems.length === 0 && <p className="mj17-empty">{search ? "No hay coincidencias." : "Todavía no hay registros en esta sucursal."}</p>}
+        </section>
+        <section className="surface mj17-form-card" aria-label="Formulario de registro">
+          <p className="mj17-eyebrow">{editingId ? "MODIFICAR REGISTRO" : "NUEVO REGISTRO"}</p>
+          <h2>{editingId ? "Editar" : "Crear"} {module === "clientes" ? "cliente" : "cita"}</h2>
+          <form onSubmit={(e) => void submit(e)} className="mj17-form">
+            {module === "clientes" ? <>
+              {input("full_name","Nombre completo")}
+              {input("phone","Teléfono")}
+              {input("email","Correo (opcional)",false,"email")}
+              <label>Notas <textarea value={field("notes")} maxLength={2000}
+                onChange={(e) => setForm((v) => ({ ...v, notes: e.target.value }))}/></label>
+              <label className="mj17-checkbox"><input type="checkbox" checked={Boolean(form.archived)}
+                onChange={(e) => setForm((v) => ({ ...v, archived: e.target.checked }))}/> Archivado</label>
+            </> : <>
+              <label>Cliente <select required value={field("customer_id")} onChange={(e) => setForm((v) => ({ ...v, customer_id: e.target.value }))}>
+                <option value="">Selecciona cliente</option>
+                {customers.filter((c) => !c.archived).map((c) => <option value={c.id} key={c.id}>{c.full_name}</option>)}
+              </select></label>
+              {input("professional_name","Profesional")}
+              {input("service_name","Servicio")}
+              {input("start_at","Inicio (hora del navegador)",true,"datetime-local")}
+              {input("end_at","Fin (hora del navegador)",true,"datetime-local")}
+              <label>Estado <select value={field("status")} onChange={(e) => setForm((v) => ({ ...v, status: e.target.value }))}>
+                {[["booked","Reservada"],["completed","Completada"],["cancelled","Cancelada"],["no_show","Inasistencia"]].map(([v, label]) => <option key={v} value={v}>{label}</option>)}
+              </select></label>
+              <label>Notas <textarea value={field("notes")} maxLength={2000}
+                onChange={(e) => setForm((v) => ({ ...v, notes: e.target.value }))}/></label>
+            </>}
+            <div className="mj17-actions"><button className="button primary" type="submit" disabled={busy || !branchId}>{editingId ? "Guardar cambios" : "Guardar en Supabase"}</button>
+              {editingId && <button className="button" type="button" onClick={() => resetForm(module)}>Cancelar</button>}</div>
+          </form>
+        </section>
+      </div>
     </div>
   );
 }
